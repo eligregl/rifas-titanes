@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Rifa Escuela de Fútbol 2026</title>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       FIREBASE SDK
+  ════════════════════════════════════════════════════════════════ -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --green:   #1D9E75;
+      --green-bg:#E1F5EE;
+      --amber:   #BA7517;
+      --amber-bg:#FAEEDA;
+      --red:     #A32D2D;
+      --red-bg:  #FCEBEB;
+      --gray:    #5F5E5A;
+      --gray-bg: #F1EFE8;
+      --blue:    #185FA5;
+      --blue-bg: #E6F1FB;
+      --border:  rgba(0,0,0,.13);
+      --text:    #1a1a18;
+      --muted:   #5F5E5A;
+      --surface: #F8F7F4;
+      --white:   #ffffff;
+      --radius:  10px;
+      --shadow:  0 2px 16px rgba(0,0,0,.07);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: var(--surface);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 0;
+    }
+
+    /* ── Header ───────────────────────────────────────────── */
+    header {
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 32px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    header .badge {
+      background: var(--green-bg);
+      color: var(--green);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 20px;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+    header .title {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    /* ── Layout ───────────────────────────────────────────── */
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2.5rem;
+      align-items: start;
+    }
+    @media (max-width: 720px) {
+      main { grid-template-columns: 1fr; padding: 1rem; gap: 1.5rem; }
+      header { padding: 12px 1rem; }
+    }
+
+    /* ── Left Column ──────────────────────────────────────── */
+    .photo-wrap {
+      border-radius: var(--radius);
+      overflow: hidden;
+      aspect-ratio: 4 / 3;
+      background: var(--gray-bg);
+      border: 1px solid var(--border);
+      margin-bottom: 1.25rem;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .photo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .photo-ph {
+      text-align: center;
+      padding: 2rem;
+    }
+    .photo-ph .icon {
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      background: var(--blue-bg);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      margin: 0 auto 10px;
+    }
+    .photo-ph p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+    .cause h1 {
+      font-size: 24px;
+      font-weight: 600;
+      line-height: 1.3;
+      margin-bottom: .75rem;
+      color: var(--text);
+    }
+    .cause p {
+      font-size: 15px;
+      line-height: 1.8;
+      color: var(--muted);
+      margin-bottom: 1.25rem;
+    }
+
+    hr.divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 1.25rem 0;
+    }
+
+    .detail-row {
+      display: flex;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: .6rem;
+      align-items: flex-start;
+    }
+    .detail-row .label {
+      font-weight: 500;
+      color: var(--text);
+      min-width: 80px;
+    }
+    .detail-row a { color: var(--blue); text-decoration: none; }
+    .detail-row a:hover { text-decoration: underline; }
+
+    /* ── Right Column ─────────────────────────────────────── */
+    .card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 1rem;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 1rem;
+    }
+    .stat-box {
+      background: var(--surface);
+      border-radius: 8px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+    .stat-box .stat-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    .stat-box .stat-val {
+      font-size: 20px;
+      font-weight: 600;
+    }
+    .stat-box.free  .stat-val { color: var(--green); }
+    .stat-box.res   .stat-val { color: var(--amber); }
+    .stat-box.sold  .stat-val { color: var(--red); }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .legend-dot {
+      width: 11px; height: 11px;
+      border-radius: 3px;
+    }
+
+    #grid {
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 4px;
+      margin-bottom: 1.25rem;
+    }
+    .num-cell {
+      border-radius: 5px;
+      padding: 7px 2px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 500;
+      transition: transform .1s, opacity .1s;
+      border: 1px solid transparent;
+      user-select: none;
+    }
+    .num-cell.free {
+      background: var(--green-bg);
+      color: var(--green);
+      border-color: rgba(29,158,117,.25);
+      cursor: pointer;
+    }
+    .num-cell.free:hover { transform: scale(1.12); }
+    .num-cell.reserved {
+      background: var(--amber-bg);
+      color: var(--amber);
+      border-color: rgba(186,117,23,.25);
+      cursor: default;
+    }
+    .num-cell.sold {
+      background: var(--red-bg);
+      color: var(--red);
+      border-color: rgba(163,45,45,.25);
+      cursor: default;
+    }
+    .num-cell.admin-clickable { cursor: pointer !important; }
+    .num-cell.admin-clickable:hover { transform: scale(1.08); opacity: .85; }
+
+    /* ── Admin Area ───────────────────────────────────────── */
+    .admin-toggle {
+      font-size: 11px;
+      color: var(--muted);
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px 0;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .admin-toggle:hover { color: var(--text); }
+
+    .admin-login {
+      display: none;
+      margin-top: 10px;
+    }
+    .admin-login form {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .admin-panel { display: none; margin-top: 10px; }
+    .admin-note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      line-height: 1.6;
+    }
+    .pending-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      flex-wrap: wrap;
+    }
+    .pending-item:last-child { border-bottom: none; }
+
+    /* ── Inputs & Buttons ─────────────────────────────────── */
+    input[type=text], input[type=tel], input[type=password], input[type=url] {
+      height: 36px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 0 10px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--white);
+      outline: none;
+      transition: border-color .15s;
+    }
+    input:focus { border-color: var(--blue); }
+
+    button {
+      height: 34px;
+      padding: 0 14px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--white);
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text);
+      cursor: pointer;
+      transition: background .12s;
+    }
+    button:hover { background: var(--surface); }
+    button.primary {
+      background: var(--text);
+      color: var(--white);
+      border-color: transparent;
+    }
+    button.primary:hover { opacity: .88; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+
+    /* ── Modal ────────────────────────────────────────────── */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.42);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--white);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      padding: 1.5rem;
+      width: 100%;
+      max-width: 320px;
+      box-shadow: 0 8px 40px rgba(0,0,0,.18);
+    }
+    .modal h2 { font-size: 16px; font-weight: 600; margin-bottom: 1rem; }
+    .field { margin-bottom: .75rem; }
+    .field label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+    .field input { width: 100%; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 1rem; }
+    .error-msg { font-size: 12px; color: var(--red); margin-top: 6px; display: none; }
+
+    /* ── Toast ────────────────────────────────────────────── */
+    #toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1a1a18;
+      color: #fff;
+      font-size: 13px;
+      padding: 10px 20px;
+      border-radius: 20px;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity .25s, transform .25s;
+      pointer-events: none;
+      z-index: 200;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ── Loading ──────────────────────────────────────────── */
+    #loading-overlay {
+      position: fixed; inset: 0;
+      background: var(--surface);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 300;
+      transition: opacity .3s;
+    }
+    #loading-overlay.hidden { opacity: 0; pointer-events: none; }
+  </style>
+</head>
+<body>
+
+<!-- ═══════ LOADING ═══════════════════════════════════════════════ -->
+<div id="loading-overlay">
+  <div style="text-align:center;">
+    <div style="font-size:28px;margin-bottom:10px;">⚽</div>
+    <div style="font-size:14px;color:var(--muted);">Cargando rifa...</div>
+  </div>
+</div>
+
+<!-- ═══════ HEADER ════════════════════════════════════════════════ -->
+<header>
+  <span class="badge">⚽ Rifa 1 de 4 · 2026</span>
+  <!-- ✏️ EDITAR: Nombre del equipo o escuela -->
+  <span class="title">Escuela de Fútbol — Torneos 2026</span>
+</header>
+
+<!-- ═══════ MAIN ══════════════════════════════════════════════════ -->
+<main>
+
+  <!-- ── Columna izquierda ──────────────────────────────── -->
+  <div>
+
+    <!-- Foto del equipo -->
+    <div class="photo-wrap" id="photo-area">
+      <!-- ✏️ EDITAR: Reemplaza el src con la URL de la foto de tu hijo/equipo -->
+      <!-- Si no tienes URL pública, sube la foto a Google Drive, haz "compartir > cualquier persona con el enlace" y usa ese enlace -->
+      <img
+        id="photo-img"
+        src=""
+        alt="Equipo de fútbol"
+        onerror="this.style.display='none'; document.getElementById('photo-ph').style.display='block';"
+        style="display:none;"
+      />
+      <div class="photo-ph" id="photo-ph">
+        <div class="icon">📷</div>
+        <!-- ✏️ EDITAR: Reemplaza el src del <img> de arriba para mostrar la foto -->
+        <p>Agrega aquí la foto<br>del equipo</p>
+      </div>
+    </div>
+
+    <!-- Causa -->
+    <div class="cause">
+      <!-- ✏️ EDITAR: Título de la campaña -->
+      <h1>Ayúdanos a llegar al torneo</h1>
+
+      <!-- ✏️ EDITAR: Texto de la causa — cuéntalo como lo sientes tú -->
+      <p>
+        Nuestros niños entrenan cada semana con un compromiso que va mucho más allá de la cancha.
+        Para participar en los torneos regionales de este año necesitamos recaudar fondos para
+        transporte, uniformes e inscripciones.
+      </p>
+      <p>
+        Con esta rifa queremos llegar juntos. Cada número que compres les dice a estos pelaos
+        que su comunidad los respalda.
+      </p>
+    </div>
+
+    <hr class="divider"/>
+
+    <!-- Detalles de la rifa -->
+    <!-- ✏️ EDITAR: Todos los valores a continuación -->
+    <div class="detail-row">
+      <span class="label">Premio</span>
+      <span>[Nombre del premio]</span>
+    </div>
+    <div class="detail-row">
+      <span class="label">Valor</span>
+      <span>$10.000 COP por número</span>
+    </div>
+    <div class="detail-row">
+      <span class="label">Sorteo</span>
+      <span>[Fecha del sorteo]</span>
+    </div>
+    <div class="detail-row">
+      <span class="label">Pago</span>
+      <span>
+        Nequi / Bancolombia: <strong>[TU NÚMERO]</strong><br>
+        <!-- ✏️ EDITAR: Cambia el número de WhatsApp -->
+        WhatsApp: <a href="https://wa.me/57XXXXXXXXXX" target="_blank">+57 XXX XXX XXXX</a><br>
+        Escribe tu nombre y número de rifa en el mensaje.
+      </span>
+    </div>
+
+    <hr class="divider"/>
+    <p style="font-size:12px;color:var(--muted);">Esta es la rifa <strong style="color:var(--text);">N.º 1 de 4</strong> del año. ¡Gracias por apoyarlos!</p>
+
+  </div>
+
+  <!-- ── Columna derecha (rifa) ─────────────────────────── -->
+  <div>
+    <div class="card">
+      <div class="card-title">Elige tu número</div>
+
+      <!-- Contadores -->
+      <div class="stats-grid">
+        <div class="stat-box free">
+          <div class="stat-label">Disponibles</div>
+          <div class="stat-val" id="c-free">—</div>
+        </div>
+        <div class="stat-box res">
+          <div class="stat-label">Reservados</div>
+          <div class="stat-val" id="c-res">—</div>
+        </div>
+        <div class="stat-box sold">
+          <div class="stat-label">Confirmados</div>
+          <div class="stat-val" id="c-sold">—</div>
+        </div>
+      </div>
+
+      <!-- Leyenda -->
+      <div class="legend">
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--green-bg);border:1px solid rgba(29,158,117,.3);"></div>
+          Disponible
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--amber-bg);border:1px solid rgba(186,117,23,.3);"></div>
+          Reservado
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--red-bg);border:1px solid rgba(163,45,45,.3);"></div>
+          Pagado
+        </div>
+      </div>
+
+      <!-- Grid de números -->
+      <div id="grid"></div>
+
+      <!-- Admin -->
+      <div style="border-top:1px solid var(--border);padding-top:.75rem;">
+        <button class="admin-toggle" onclick="toggleAdminLogin()">Administrador</button>
+        <div class="admin-login" id="admin-login-area">
+          <form onsubmit="loginAdmin(event)">
+            <input type="password" id="admin-pass" placeholder="Contraseña" style="width:170px;"/>
+            <button type="submit">Entrar</button>
+          </form>
+          <div class="error-msg" id="admin-err" style="display:none;">Contraseña incorrecta</div>
+        </div>
+        <div class="admin-panel" id="admin-panel">
+          <p class="admin-note">
+            Clic en <span style="color:var(--amber);font-weight:500;">naranja</span> para confirmar pago ·
+            clic en <span style="color:var(--red);font-weight:500;">rojo</span> para liberar número
+          </p>
+          <button onclick="logoutAdmin()">Salir</button>
+          <div id="admin-list" style="margin-top:.75rem;"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+<!-- ═══════ MODAL ══════════════════════════════════════════════════ -->
+<div class="modal-backdrop" id="modal">
+  <div class="modal">
+    <h2>Reservar número <span id="modal-num" style="color:var(--blue);"></span></h2>
+    <div class="field">
+      <label>Nombre completo</label>
+      <input type="text" id="f-name" placeholder="Tu nombre"/>
+    </div>
+    <div class="field">
+      <label>WhatsApp / teléfono</label>
+      <input type="tel" id="f-phone" placeholder="3001234567" onkeydown="if(event.key==='Enter')doReserve()"/>
+    </div>
+    <div class="error-msg" id="modal-err"></div>
+    <div class="modal-actions">
+      <button onclick="closeModal()">Cancelar</button>
+      <button class="primary" id="res-btn" onclick="doReserve()">Reservar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ TOAST ══════════════════════════════════════════════════ -->
+<div id="toast"></div>
+
+
+<!-- ═══════════════════════════════════════════════════════════════
+     FIREBASE CONFIG
+     ────────────────────────────────────────────────────────────
+     1. Ve a https://console.firebase.google.com
+     2. Crea un proyecto (gratis)
+     3. "Realtime Database" → "Crear base de datos" (modo prueba)
+     4. En la configuración del proyecto copia los datos
+        y reemplaza los valores de abajo con los tuyos
+     5. En Reglas de la base de datos pon:
+        { "rules": { ".read": true, ".write": true } }
+        (para producción luego ajusta esto)
+════════════════════════════════════════════════════════════════ -->
+<script>
+  const firebaseConfig = {
+    apiKey:            "AIzaSyA-8gmRRL1veguEX5rAyy2f2u_gZiPthrg",
+    authDomain:        "rifas-titanes.firebaseapp.com",
+    databaseURL:       "https://rifas-titanes-default-rtdb.firebaseio.com",
+    projectId:         "rifas-titanes",
+    storageBucket:     "rifas-titanes.firebasestorage.app",
+    messagingSenderId: "1039994498185",
+    appId:             "1:1039994498185:web:0ce489e80b478b697eea58"
+  };
+
+  // ✏️ EDITAR: Cambia la contraseña de admin aquí
+  const ADMIN_PASSWORD = "futbol2026";
+
+  // ════════════════════════════════════════════════════════
+  //  No modifiques nada debajo de esta línea
+  // ════════════════════════════════════════════════════════
+  const FIREBASE_CONFIGURED = firebaseConfig.apiKey !== "TU_API_KEY_AQUI";
+
+  let db = null;
+  let rifaRef = null;
+  let st = {};
+  let sel = null;
+  let adm = false;
+
+  function nk(i) { return String(i).padStart(2, "0"); }
+
+  function fresh() {
+    const s = {};
+    for (let i = 0; i < 100; i++) s[nk(i)] = { s: "free" };
+    return s;
+  }
+
+  function loadLocal() {
+    const saved = localStorage.getItem("rifa_local");
+    st = saved ? JSON.parse(saved) : fresh();
+    document.getElementById("loading-overlay").classList.add("hidden");
+    render();
+  }
+
+  function saveLocal() {
+    localStorage.setItem("rifa_local", JSON.stringify(st));
+  }
+
+  if (FIREBASE_CONFIGURED) {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.database();
+    rifaRef = db.ref("rifa_1");
+    rifaRef.on("value", snap => {
+      const val = snap.val();
+      st = val || fresh();
+      if (!val) rifaRef.set(st);
+      document.getElementById("loading-overlay").classList.add("hidden");
+      render();
+    });
+  } else {
+    // Modo local — funciona sin Firebase
+    loadLocal();
+  }
+
+  function stats() {
+    let f = 0, r = 0, s = 0;
+    Object.values(st).forEach(n => {
+      if (n.s === "free") f++;
+      else if (n.s === "reserved") r++;
+      else s++;
+    });
+    return { f, r, s };
+  }
+
+  function render() {
+    const { f, r, s } = stats();
+    document.getElementById("c-free").textContent = f;
+    document.getElementById("c-res").textContent  = r;
+    document.getElementById("c-sold").textContent = s;
+
+    const grid = document.getElementById("grid");
+    grid.innerHTML = "";
+
+    for (let i = 0; i < 100; i++) {
+      const k = nk(i);
+      const n = st[k] || { s: "free" };
+      const cell = document.createElement("div");
+      cell.className = "num-cell " + n.s;
+      cell.textContent = k;
+
+      if (n.s === "free") {
+        cell.title = "Disponible — clic para reservar";
+        cell.onclick = () => openModal(k);
+      } else if (n.s === "reserved") {
+        cell.title = adm ? `Reservado: ${n.name} · ${n.phone}` : "Reservado";
+        if (adm) { cell.classList.add("admin-clickable"); cell.onclick = () => adminAction(k); }
+      } else {
+        cell.title = adm ? `Pagado: ${n.name}` : "Pagado";
+        if (adm) { cell.classList.add("admin-clickable"); cell.onclick = () => adminAction(k); }
+      }
+
+      grid.appendChild(cell);
+    }
+
+    if (adm) renderAdminList();
+  }
+
+  function renderAdminList() {
+    const list = document.getElementById("admin-list");
+    const pending = Object.entries(st).filter(([, v]) => v.s === "reserved");
+    if (!pending.length) {
+      list.innerHTML = '<p style="font-size:12px;color:var(--muted);">Sin reservas pendientes de pago.</p>';
+      return;
+    }
+    list.innerHTML = `<p style="font-size:11px;font-weight:600;margin-bottom:6px;">Pendientes de pago (${pending.length})</p>` +
+      pending.map(([k, v]) => `
+        <div class="pending-item">
+          <span style="color:var(--amber);font-weight:600;min-width:26px;">${k}</span>
+          <span style="flex:1;">${v.name}</span>
+          <span style="color:var(--muted);margin-right:4px;">${v.phone}</span>
+          <button onclick="confirmNum('${k}')" style="font-size:11px;padding:3px 10px;margin-right:4px;">✓ Confirmar</button>
+          <button onclick="freeNum('${k}')" style="font-size:11px;padding:3px 10px;color:var(--red);border-color:var(--red);">✕ Liberar</button>
+        </div>`).join("");
+  }
+
+  // ── Modal ────────────────────────────────────────────────
+  function openModal(k) {
+    sel = k;
+    document.getElementById("modal-num").textContent = k;
+    document.getElementById("f-name").value = "";
+    document.getElementById("f-phone").value = "";
+    document.getElementById("modal-err").style.display = "none";
+    document.getElementById("modal").classList.add("open");
+    setTimeout(() => document.getElementById("f-name").focus(), 60);
+  }
+
+  function closeModal() {
+    document.getElementById("modal").classList.remove("open");
+    sel = null;
+  }
+
+  async function doReserve() {
+    const name  = document.getElementById("f-name").value.trim();
+    const phone = document.getElementById("f-phone").value.trim();
+    const err   = document.getElementById("modal-err");
+    err.style.display = "none";
+
+    if (!name)  { err.textContent = "Ingresa tu nombre.";    err.style.display = "block"; return; }
+    if (!phone) { err.textContent = "Ingresa tu teléfono.";  err.style.display = "block"; return; }
+
+    const btn = document.getElementById("res-btn");
+    btn.disabled = true;
+
+    // Transacción para evitar duplicados
+    try {
+      if (FIREBASE_CONFIGURED) {
+        const numRef = rifaRef.child(sel);
+        await numRef.transaction(current => {
+          if (current && current.s !== "free") return;
+          return { s: "reserved", name, phone, ts: Date.now() };
+        }, (error, committed) => {
+          if (!committed || error) {
+            err.textContent = "Este número ya fue tomado. Elige otro.";
+            err.style.display = "block";
+            btn.disabled = false;
+          } else {
+            const num = sel; closeModal(); btn.disabled = false;
+            toast(`¡Número ${num} reservado! Envía el pago para confirmarlo.`);
+          }
+        });
+      } else {
+        if (st[sel].s !== "free") {
+          err.textContent = "Este número ya fue tomado. Elige otro.";
+          err.style.display = "block";
+          btn.disabled = false;
+          return;
+        }
+        st[sel] = { s: "reserved", name, phone, ts: Date.now() };
+        saveLocal();
+        const num = sel; closeModal(); btn.disabled = false;
+        render();
+        toast(`¡Número ${num} reservado! Envía el pago para confirmarlo.`);
+      }
+    } catch (e) {
+      err.textContent = "Error de conexión. Intenta de nuevo.";
+      err.style.display = "block";
+      btn.disabled = false;
+    }
+  }
+
+  // ── Admin ────────────────────────────────────────────────
+  function toggleAdminLogin() {
+    const a = document.getElementById("admin-login-area");
+    a.style.display = a.style.display === "none" ? "block" : "none";
+  }
+
+  function loginAdmin(e) {
+    if (e) e.preventDefault();
+    const pass = document.getElementById("admin-pass").value;
+    const err  = document.getElementById("admin-err");
+    if (pass === ADMIN_PASSWORD) {
+      adm = true;
+      document.getElementById("admin-login-area").style.display = "none";
+      document.getElementById("admin-panel").style.display = "block";
+      err.style.display = "none";
+      render();
+    } else {
+      err.style.display = "block";
+    }
+  }
+
+  function logoutAdmin() {
+    adm = false;
+    document.getElementById("admin-panel").style.display = "none";
+    render();
+  }
+
+  async function adminAction(k) {
+    const n = st[k];
+    if (n.s === "reserved") {
+      const accion = confirm(`Número ${k} — ${n.name}\n\nOK = Confirmar pago\nCancelar = Liberar número`);
+      if (accion) {
+        await confirmNum(k);
+      } else {
+        if (confirm(`¿Liberar el número ${k} y dejarlo disponible de nuevo?`)) {
+          if (FIREBASE_CONFIGURED) {
+            await rifaRef.child(k).set({ s: "free" });
+          } else {
+            st[k] = { s: "free" }; saveLocal(); render();
+          }
+          toast(`Número ${k} liberado.`);
+        }
+      }
+    } else if (n.s === "sold") {
+      if (confirm(`¿Liberar el número ${k} (${n.name})?`)) {
+        if (FIREBASE_CONFIGURED) {
+          await rifaRef.child(k).set({ s: "free" });
+        } else {
+          st[k] = { s: "free" }; saveLocal(); render();
+        }
+        toast(`Número ${k} liberado.`);
+      }
+    }
+  }
+
+  async function freeNum(k) {
+    if (FIREBASE_CONFIGURED) {
+      await rifaRef.child(k).set({ s: "free" });
+    } else {
+      st[k] = { s: "free" }; saveLocal(); render();
+    }
+    toast(`Número ${k} liberado.`);
+  }
+
+  async function confirmNum(k) {
+    const n = st[k];
+    if (!confirm(`¿Confirmar pago de ${n.name} para el número ${k}?`)) return;
+    if (FIREBASE_CONFIGURED) {
+      await rifaRef.child(k).update({ s: "sold" });
+    } else {
+      st[k].s = "sold"; saveLocal(); render();
+    }
+    toast(`Número ${k} confirmado.`);
+  }
+
+  // ── Toast ────────────────────────────────────────────────
+  function toast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 4000);
+  }
+
+  // Foto: si ponen la URL en el src directamente, se muestra
+  window.addEventListener("load", () => {
+    const img = document.getElementById("photo-img");
+    if (img.src && img.src !== window.location.href) {
+      img.style.display = "block";
+      document.getElementById("photo-ph").style.display = "none";
+    }
+  });
+
+  // Cerrar modal con Escape
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") closeModal();
+  });
+
+  // Cerrar modal al clic fuera
+  document.getElementById("modal").addEventListener("click", e => {
+    if (e.target === document.getElementById("modal")) closeModal();
+  });
+</script>
+</body>
+</html>
